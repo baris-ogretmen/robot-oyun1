@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Barış Öğretmen Eğitici Oyun Atölyesi</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #0d1117;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none; /* Mobilde kaydırmayı engelle */
+            user-select: none; /* Metin seçimini engelle */
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+
+        /* ÜST PANEL */
+        #top-bar {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            padding: 10px; width: 100%; box-sizing: border-box; pointer-events: none;
+        }
+
+        #left-panel {
+            display: flex; flex-direction: column; gap: 10px; pointer-events: auto;
+        }
+
+        #fullscreen-btn {
+            background: #238636; border: 2px solid #fff; color: #fff;
+            padding: 8px 12px; border-radius: 8px; cursor: pointer;
+            font-weight: bold; font-size: 14px; text-align: center;
+            box-shadow: 0 2px 0 #000; width: fit-content;
+        }
+        #fullscreen-btn:active { transform: translateY(2px); box-shadow: none; }
+
+        #question-panel {
+            background: rgba(13, 17, 23, 0.95);
+            border: 3px solid #00ffcc;
+            border-radius: 12px;
+            padding: 10px 20px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
+            margin-top: 5px;
+        }
+        
+        #question-category {
+            font-size: 14px; color: #ffd700; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        #question-text {
+            color: #fff; font-size: 20px; font-weight: bold; text-shadow: 0 0 5px #00ffcc;
+            margin: 5px 0; line-height: 1.4;
+        }
+
+        /* SAĞ ÜST İSTATİSTİKLER */
+        #stats-panel {
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+            padding: 10px;
+            text-align: right;
+            pointer-events: auto;
+            min-width: 140px;
+        }
+        .stat-row { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 5px; color: #fff; font-weight: bold; font-size: 20px; }
+        .icon { margin-right: 8px; font-size: 24px; }
+        #money-val { color: #ffd700; }
+        
+        #battery-bar-container { width: 100%; height: 10px; background: #333; border-radius: 5px; overflow: hidden; margin-top: 5px; border: 1px solid #555; }
+        #battery-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff3333, #00ff00); transition: width 0.3s; }
+
+        /* MAĞAZA BUTONU */
+        #shop-btn-container {
+            margin-top: 10px;
+            pointer-events: auto;
+            text-align: right;
+        }
+        #open-shop-btn {
+            background: linear-gradient(135deg, #ff9900, #ff5500);
+            border: 2px solid #fff; color: #fff; padding: 10px 20px;
+            border-radius: 8px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 0 #cc4400; font-size: 18px;
+        }
+        #open-shop-btn:active { transform: translateY(4px); box-shadow: none; }
+
+        /* MAĞAZA MODAL */
+        #shop-modal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 40; pointer-events: auto;
+        }
+        .shop-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;
+            margin: 20px; max-width: 700px;
+        }
+        .shop-item {
+            background: #161b22; border: 2px solid #30363d; padding: 20px; border-radius: 12px;
+            text-align: center; color: #fff; cursor: pointer; transition: 0.2s; position: relative;
+        }
+        .shop-item:hover { border-color: #ffd700; transform: scale(1.02); }
+        .shop-item.owned { border-color: #238636; opacity: 0.6; cursor: default; }
+        .shop-item h3 { margin: 5px 0; color: #00ffcc; font-size: 20px; }
+        .shop-item .price { color: #ffd700; font-weight: bold; font-size: 22px; }
+        .shop-icon { font-size: 50px; margin-bottom: 10px; display: block; }
+        
+        #close-shop-btn {
+            background: #333; color: #fff; border: 2px solid #fff; padding: 10px 40px; font-size: 20px; border-radius: 8px; cursor: pointer; margin-top: 20px;
+        }
+
+        /* BİLGİ KARTI */
+        #info-modal {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(16, 32, 48, 0.98); border: 4px solid #00ffcc;
+            padding: 40px; border-radius: 20px; text-align: center;
+            max-width: 600px; width: 90%; z-index: 30; display: none;
+            box-shadow: 0 0 60px rgba(0, 255, 204, 0.6); pointer-events: auto;
+        }
+        #info-btn { background: #00ffcc; color: #000; border: none; padding: 15px 40px; font-size: 22px; font-weight: bold; cursor: pointer; border-radius: 8px; margin-top: 20px; }
+
+        /* KONTROLLER (Büyütüldü ve Yerleşimi İyileştirildi) */
+        #visual-controls {
+            position: absolute; bottom: 20px; width: 100%; display: flex; justify-content: space-between; padding: 0 40px; pointer-events: none; box-sizing: border-box; z-index: 10;
+        }
+        .control-cluster { display: flex; gap: 20px; pointer-events: auto; }
+        .control-btn {
+            width: 90px; height: 90px; border-radius: 18px; font-size: 40px;
+            background: rgba(30, 40, 50, 0.6); border: 3px solid #00ffcc; color: #00ffcc;
+            display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px);
+            box-shadow: 0 6px 0 #000; transition: transform 0.1s; user-select: none;
+        }
+        .control-btn:active, .control-btn.active { background: #00ffcc; color: #000; transform: translateY(6px); box-shadow: none; }
+        #btn-fire { border-color: #ff5555; color: #ff5555; font-size: 50px; }
+        #btn-fire.active { background: #ff5555; color: #fff; }
+        #btn-jump { border-color: #ffff55; color: #ffff55; font-size: 50px; }
+        #btn-jump.active { background: #ffff55; color: #000; }
+
+        .hidden { display: none !important; }
+
+        /* GİRİŞ EKRANI */
+        #overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95); display: flex; align-items: center; justify-content: center;
+            pointer-events: auto; z-index: 50;
+        }
+        .modal-start {
+            background: #161b22; padding: 40px; border-radius: 20px; text-align: center;
+            border: 3px solid #00ffcc; max-width: 800px; width: 95%;
+            box-shadow: 0 0 60px rgba(0, 255, 204, 0.3); overflow-y: auto; max-height: 90vh;
+        }
+        .level-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin: 30px 0; }
+        .level-btn {
+            background: #21262d; border: 2px solid #30363d; color: #c9d1d9; padding: 20px; border-radius: 12px; font-size: 18px; cursor: pointer; transition: 0.2s;
+        }
+        .level-btn:hover { border-color: #00ffcc; color: #00ffcc; }
+        .level-btn.selected { background: #238636; border-color: #238636; color: #fff; transform: scale(1.05); box-shadow: 0 0 20px rgba(35, 134, 54, 0.6); }
+        
+        button.start-btn {
+            background: #00ffcc; border: none; padding: 20px 60px; font-size: 26px; color: #000; border-radius: 10px; cursor: pointer; font-weight: bold; box-shadow: 0 0 20px rgba(0,255,204,0.5); width: 100%; max-width: 400px;
+        }
+        button.start-btn:disabled { background: #333; color: #666; cursor: not-allowed; box-shadow: none; }
+
+        @media (max-width: 768px) {
+            .level-grid { grid-template-columns: 1fr; }
+            .control-btn { width: 70px; height: 70px; font-size: 30px; }
+            #question-text { font-size: 16px; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div id="top-bar">
+            <div id="left-panel">
+                <button id="fullscreen-btn" onclick="toggleFullScreen()">⛶ TAM EKRAN</button>
+                <div id="question-panel">
+                    <div id="question-category">ROBOTİK & BİLİM</div>
+                    <div id="question-text">Sistem Başlatılıyor...</div>
+                </div>
+            </div>
+            
+            <div style="display:flex; flex-direction:column; align-items:flex-end;">
+                <div id="stats-panel">
+                    <div class="stat-row">
+                        <span class="icon">💰</span>
+                        <span id="money-val">0</span>
+                    </div>
+                    <div id="battery-bar-container"><div id="battery-fill"></div></div>
+                </div>
+                <div id="shop-btn-container">
+                    <button id="open-shop-btn">🛒 MAĞAZA</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAĞAZA EKRANI -->
+    <div id="shop-modal">
+        <h1 style="color:#ffd700; margin-bottom:10px;">ATÖLYE MAĞAZASI</h1>
+        <p style="color:#aaa;">Puanlarını kullanarak robotunu güçlendir!</p>
+        <div class="shop-grid">
+            <div class="shop-item" onclick="gameInstance.buyItem('sword', 200)">
+                <span class="shop-icon">⚔️</span>
+                <h3>LAZER KILICI</h3>
+                <div class="price">200 💰</div>
+                <div style="font-size:12px; color:#aaa;">Görsel +10 Havalı</div>
+            </div>
+            <div class="shop-item" onclick="gameInstance.buyItem('armor', 500)">
+                <span class="shop-icon">🛡️</span>
+                <h3>ALTIN ZIRH</h3>
+                <div class="price">500 💰</div>
+                <div style="font-size:12px; color:#aaa;">Enerji kaybını azaltır</div>
+            </div>
+            <div class="shop-item" onclick="gameInstance.buyItem('jetpack', 300)">
+                <span class="shop-icon">🚀</span>
+                <h3>MEGA JET</h3>
+                <div class="price">300 💰</div>
+                <div style="font-size:12px; color:#aaa;">Uçma süresini uzatır</div>
+            </div>
+            <div class="shop-item" onclick="gameInstance.buyItem('repair', 50)">
+                <span class="shop-icon">🔋</span>
+                <h3>TAMİR KİTİ</h3>
+                <div class="price">50 💰</div>
+                <div style="font-size:12px; color:#aaa;">Enerjiyi fullersin</div>
+            </div>
+        </div>
+        <button id="close-shop-btn">KAPAT</button>
+    </div>
+
+    <!-- BİLGİ KARTI -->
+    <div id="info-modal">
+        <h2 style="color:#00ff00;">✅ DOĞRU CEVAP!</h2>
+        <p id="info-text">Bilgi metni...</p>
+        <div style="color:#ffd700; font-weight:bold; margin-top:10px;">+50 PUAN KAZANDIN!</div>
+        <button id="info-btn">DEVAM ET</button>
+    </div>
+
+    <!-- OYUN KONTROLLERİ -->
+    <div id="visual-controls">
+        <div class="control-cluster">
+            <div class="control-btn" id="btn-left">◀</div>
+            <div class="control-btn" id="btn-right">▶</div>
+        </div>
+        <div class="control-cluster">
+            <div class="control-btn" id="btn-jump">🚀</div>
+            <div class="control-btn" id="btn-fire">🔥</div>
+        </div>
+    </div>
+
+    <!-- GİRİŞ EKRANI -->
+    <div id="overlay">
+        <div class="modal-start">
+            <h1 style="color:#00ffcc; margin:0; line-height:1.2;">BARIŞ ÖĞRETMEN<br>EĞİTİCİ OYUN ATÖLYESİ</h1>
+            <p style="color:#ddd; margin-top:20px; font-size: 18px;">
+                Hoş geldin Öğrenci! <br>
+                Akıllı tahtada, telefonda veya tablette oynayabilirsin.<br>
+                Doğru cevaplarla <strong>ALTIN</strong> kazan, mağazadan robotunu geliştir!<br>
+                <small style="color:#aaa;">* Tam ekran modu için sol üstteki butonu kullanabilirsin.</small>
+            </p>
+            
+            <div class="level-grid">
+                <button class="level-btn" onclick="selectLevel(0)">ANAOKULU<br><small>(Felsefe & Kavramlar)</small></button>
+                <button class="level-btn" onclick="selectLevel(1)">İLKOKUL<br><small>(Temel Dersler)</small></button>
+                <button class="level-btn" onclick="selectLevel(2)">ORTAOKUL<br><small>(Fen, Mat, Sosyal, İng)</small></button>
+                <button class="level-btn" onclick="selectLevel(3)">LİSE<br><small>(İleri Düzey & Edebiyat)</small></button>
+            </div>
+
+            <button id="start-btn" class="start-btn" onclick="startGame()" disabled>ATÖLYEYE GİR</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+/**
+ * BARIŞ ÖĞRETMEN EĞİTİCİ OYUN ATÖLYESİ V3
+ * - Tam Ekran Modu
+ * - Gelişmiş Uçuş (Jetpack)
+ * - Dron Düşmanları
+ * - Hareketli Platformlar
+ */
+
+// TAM EKRAN FONKSİYONU
+function toggleFullScreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+            alert(`Hata: ${err.message}`);
+        });
+    } else {
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        }
+    }
+}
+
+// SORU HAVUZU
+const QUESTION_DATABASE = [
+    // SEVİYE 0: ANAOKULU
+    [
+        { cat: "FELSEFE", q: "Mutluluk paylaştıkça artar mı?", options: ["Evet", "Hayır", "Azalır", "Bilmem"], correct: "Evet", info: "Paylaşılan mutluluk çoğalır." },
+        { cat: "HAYAT", q: "Hangisi canlıdır?", options: ["Ağaç", "Taş", "Araba", "Oyuncak"], correct: "Ağaç", info: "Ağaçlar büyür ve nefes alır." },
+        { cat: "İNGİLİZCE", q: "Kırmızının İngilizcesi?", options: ["Red", "Blue", "Green", "Yellow"], correct: "Red", info: "Red kırmızı demektir." },
+        { cat: "MATEMATİK", q: "3 + 2 kaç eder?", options: ["5", "4", "6", "3"], correct: "5", info: "3 ile 2'yi toplarsak 5 olur." },
+        { cat: "DUYU", q: "Hangi organımızla duyarız?", options: ["Kulak", "Göz", "Burun", "El"], correct: "Kulak", info: "Sesleri kulaklarımızla duyarız." }
+    ],
+    // SEVİYE 1: İLKOKUL
+    [
+        { cat: "TÜRKÇE", q: "'Al' kelimesinin eş anlamlısı?", options: ["Kırmızı", "Beyaz", "Siyah", "Mavi"], correct: "Kırmızı", info: "Al bayrağımızdan da bildiğimiz gibi Al, kırmızı demektir." },
+        { cat: "MATEMATİK", q: "Bir deste kaç tanedir?", options: ["10", "12", "20", "5"], correct: "10", info: "Bir deste 10, bir düzine 12 adettir." },
+        { cat: "FEN", q: "Dünya'nın şekli neye benzer?", options: ["Küre", "Küp", "Tepsi", "Piramit"], correct: "Küre", info: "Dünya'mız küreye benzer (Geoid)." },
+        { cat: "SOSYAL", q: "Başkentimiz neresidir?", options: ["Ankara", "İstanbul", "İzmir", "Bursa"], correct: "Ankara", info: "Türkiye Cumhuriyeti'nin başkenti Ankara'dır." },
+        { cat: "İNGİLİZCE", q: "'Book' ne demektir?", options: ["Kitap", "Defter", "Kalem", "Silgi"], correct: "Kitap", info: "Book kitap demektir." }
+    ],
+    // SEVİYE 2: ORTAOKUL
+    [
+        { cat: "FEN", q: "Maddenin halleri kaç tanedir?", options: ["3", "2", "4", "1"], correct: "3", info: "Katı, Sıvı ve Gaz olmak üzere 3 temel hal vardır." },
+        { cat: "MATEMATİK", q: "5'in karesi kaçtır?", options: ["25", "10", "15", "20"], correct: "25", info: "5 x 5 = 25 eder." },
+        { cat: "SOSYAL", q: "Malazgirt Savaşı ne zaman oldu?", options: ["1071", "1453", "1299", "1923"], correct: "1071", info: "1071'de Anadolu'nun kapıları Türklere açıldı." },
+        { cat: "TÜRKÇE", q: "Hangisi sesteş bir kelimedir?", options: ["Yüz", "Kitap", "Kalem", "Masa"], correct: "Yüz", info: "Yüz hem sayı, hem sima, hem de yüzmek anlamındadır." },
+        { cat: "İNGİLİZCE", q: "'Yesterday' hangi zamanı anlatır?", options: ["Geçmiş", "Gelecek", "Şimdi", "Geniş"], correct: "Geçmiş", info: "Yesterday dün demektir, geçmiş zamandır." }
+    ],
+    // SEVİYE 3: LİSE
+    [
+        { cat: "EDEBİYAT", q: "Vatan Şairi kimdir?", options: ["Namık Kemal", "Tevfik Fikret", "Ziya Paşa", "Şinasi"], correct: "Namık Kemal", info: "Namık Kemal, Vatan şairi olarak anılır." },
+        { cat: "KİMYA", q: "Atomun merkezinde ne vardır?", options: ["Çekirdek", "Elektron", "Yörünge", "Boşluk"], correct: "Çekirdek", info: "Merkezde proton ve nötronlardan oluşan çekirdek vardır." },
+        { cat: "TARİH", q: "TBMM ne zaman açıldı?", options: ["1920", "1919", "1923", "1938"], correct: "1920", info: "23 Nisan 1920'de açılmıştır." },
+        { cat: "MATEMATİK", q: "Pi sayısı yaklaşık kaçtır?", options: ["3,14", "2,14", "4,14", "3,00"], correct: "3,14", info: "Pi sayısı dairenin çevresinin çapına oranıdır." },
+        { cat: "FELSEFE", q: "Bilgi felsefesinin diğer adı?", options: ["Epistemoloji", "Ontoloji", "Etik", "Estetik"], correct: "Epistemoloji", info: "Epistemoloji bilgi felsefesidir." }
+    ]
+];
+
+// OYUN AYARLARI
+const CONFIG = {
+    gravity: 0.6,
+    speed: 7, // Hız artırıldı
+    jumpForce: 16, // Zıplama gücü artırıldı
+    colors: {
+        sky: '#0d1117',
+        ground: '#161b22',
+        border: '#30363d',
+        mechBody: '#0055aa',
+        mechLeg: '#888'
+    }
+};
+
+let currentLevelIndex = -1;
+let gameInstance = null;
+
+function selectLevel(index) {
+    currentLevelIndex = index;
+    document.querySelectorAll('.level-btn').forEach((btn, i) => {
+        if(i === index) btn.classList.add('selected');
+        else btn.classList.remove('selected');
+    });
+    document.getElementById('start-btn').disabled = false;
+}
+
+function startGame() {
+    if (currentLevelIndex === -1) return;
+    document.getElementById('overlay').classList.add('hidden');
+    if (!gameInstance) {
+        gameInstance = new Game();
+    }
+    gameInstance.startLevel(currentLevelIndex);
+}
+
+document.getElementById('info-btn').addEventListener('click', () => {
+    document.getElementById('info-modal').style.display = 'none';
+    if(gameInstance) gameInstance.resumeGame();
+});
+
+document.getElementById('open-shop-btn').addEventListener('click', () => {
+    if(gameInstance) gameInstance.pauseGame();
+    document.getElementById('shop-modal').style.display = 'flex';
+    updateShopUI();
+});
+
+document.getElementById('close-shop-btn').addEventListener('click', () => {
+    document.getElementById('shop-modal').style.display = 'none';
+    if(gameInstance) gameInstance.resumeGame();
+});
+
+function updateShopUI() {
+    if(!gameInstance) return;
+    const items = document.querySelectorAll('.shop-item');
+    if(gameInstance.mech.upgrades.sword) items[0].classList.add('owned');
+    if(gameInstance.mech.upgrades.armor) items[1].classList.add('owned');
+    if(gameInstance.mech.upgrades.jetpack) items[2].classList.add('owned');
+}
+
+// --- OYUN SINIFLARI ---
+
+class Box {
+    constructor(x, y, w, h, type, text = null, isCorrect = false, info = null, isMoving = false) {
+        this.x = x; this.y = y; this.w = w; this.h = h;
+        this.initialY = y;
+        this.type = type;
+        this.text = text;
+        this.isCorrect = isCorrect;
+        this.info = info;
+        this.hitAnim = 0;
+        this.alpha = 1;
+        this.isMoving = isMoving;
+        this.moveSpeed = 2;
+        this.moveRange = 150;
+        this.moveDir = 1;
+    }
+
+    update() {
+        if(this.isMoving) {
+            this.y += this.moveSpeed * this.moveDir;
+            if(this.y > this.initialY + this.moveRange) this.moveDir = -1;
+            if(this.y < this.initialY - this.moveRange) this.moveDir = 1;
+        }
+    }
+
+    draw(ctx) {
+        if (this.alpha <= 0) return;
+        ctx.globalAlpha = this.alpha;
+
+        if (this.type === 'crate') {
+            if (this.hitAnim > 0) {
+                ctx.fillStyle = `rgba(255, 50, 50, ${this.hitAnim})`;
+                this.hitAnim -= 0.05;
+            } else {
+                ctx.fillStyle = '#1f6feb';
+            }
+            ctx.strokeStyle = '#58a6ff';
+        } else {
+            ctx.fillStyle = this.isMoving ? '#444' : CONFIG.colors.ground; // Hareketli platform rengi farklı
+            ctx.strokeStyle = this.isMoving ? '#ffd700' : CONFIG.colors.border;
+        }
+
+        ctx.fillRect(this.x, this.y, this.w, this.h);
+        
+        if (this.type === 'crate') {
+            ctx.lineWidth = 2;
+            ctx.strokeRect(this.x, this.y, this.w, this.h);
+            
+            ctx.beginPath();
+            ctx.moveTo(this.x, this.y); ctx.lineTo(this.x+this.w, this.y+this.h);
+            ctx.stroke();
+
+            if (this.text) {
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                let displayTxt = this.text;
+                if(displayTxt.length > 12 && this.w < 120) displayTxt = displayTxt.substring(0,10) + "..";
+                ctx.fillText(displayTxt, this.x + this.w/2, this.y + this.h/2);
+            }
+        } else {
+            ctx.lineWidth = 4;
+            ctx.strokeRect(this.x, this.y, this.w, this.h);
+        }
+        ctx.globalAlpha = 1.0;
+    }
+}
+
+class Drone {
+    constructor(x, y) {
+        this.x = x; this.y = y;
+        this.w = 40; this.h = 30;
+        this.active = true;
+        this.angle = 0;
+        this.startX = x;
+    }
+    update() {
+        this.angle += 0.05;
+        this.x = this.startX + Math.sin(this.angle) * 100; // Sağa sola uç
+        this.y += Math.cos(this.angle * 2) * 2; // Hafif yaylan
+    }
+    draw(ctx) {
+        if(!this.active) return;
+        ctx.fillStyle = '#ff3333';
+        ctx.beginPath();
+        ctx.arc(this.x + 20, this.y + 15, 15, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.fillRect(this.x+10, this.y+10, 20, 10); // Göz
+        // Pervane
+        ctx.strokeStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y); ctx.lineTo(this.x+40, this.y);
+        ctx.stroke();
+    }
+}
+
+class Collectible {
+    constructor(x, y) {
+        this.x = x; this.y = y;
+        this.w = 20; this.h = 20;
+        this.active = true;
+        this.bobOffset = Math.random() * Math.PI * 2;
+    }
+    update() { this.bobOffset += 0.1; }
+    draw(ctx) {
+        if(!this.active) return;
+        const bobY = Math.sin(this.bobOffset) * 5;
+        ctx.fillStyle = '#ffd700';
+        ctx.beginPath(); ctx.arc(this.x, this.y + bobY, 12, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#ffa500'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ffa500'; ctx.font = 'bold 16px Arial';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('$', this.x, this.y + bobY);
+    }
+}
+
+class Projectile {
+    constructor(x, y, vx, vy) {
+        this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+        this.radius = 6; this.active = true; this.life = 80;
+    }
+    update() {
+        this.x += this.vx; this.y += this.vy;
+        this.life--;
+        if(this.life <= 0) this.active = false;
+    }
+    draw(ctx) {
+        ctx.fillStyle = '#00ffcc';
+        ctx.shadowBlur = 10; ctx.shadowColor = '#00ffcc';
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI*2); ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+}
+
+class Particle {
+    constructor(x, y, color, text = null) {
+        this.x = x; this.y = y;
+        this.vx = (Math.random()-0.5)*5; this.vy = (Math.random()-0.5)*5;
+        this.life = 1.0; this.color = color; this.text = text;
+        if(text) { this.vy = -2; this.vx = 0; }
+    }
+    update() { this.x+=this.vx; this.y+=this.vy; this.life-=0.02; }
+    draw(ctx) {
+        ctx.globalAlpha = Math.max(0, this.life);
+        if (this.text) {
+            ctx.fillStyle = this.color;
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(this.text, this.x, this.y);
+        } else {
+            ctx.fillStyle = this.color;
+            ctx.fillRect(this.x, this.y, 5, 5);
+        }
+        ctx.globalAlpha = 1.0;
+    }
+}
+
+class OldMech {
+    constructor(x, y) {
+        this.x = x; this.y = y;
+        this.vx = 0; this.vy = 0;
+        this.width = 40; this.height = 70; this.legHeight = 45;
+        this.facing = 1; this.walkCycle = 0; this.grounded = false;
+        this.recoil = 0;
+        this.upgrades = { sword: false, armor: false, jetpack: true }; // Jetpack artık varsayılan
+        this.jumpCount = 0;
+        this.maxJumps = 2; 
+        this.isFlying = false;
+    }
+
+    update(inputs, blocks) {
+        let speed = CONFIG.speed;
+        let jumpPwr = CONFIG.jumpForce;
+        
+        if(inputs.right) { this.vx = speed; this.facing = 1; this.walkCycle+=0.2; }
+        else if(inputs.left) { this.vx = -speed; this.facing = -1; this.walkCycle+=0.2; }
+        else { this.vx = 0; this.walkCycle = 0; }
+
+        // UÇUŞ MANTIĞI (JETPACK)
+        if (inputs.jumpPressed) {
+            // Tuşa basılı tutuyorsa ve havadaysa süzül
+            if (!this.grounded && this.vy > -5) {
+                this.vy -= 1.5; // Yukarı itiş
+                this.isFlying = true;
+            } else if (this.grounded || this.jumpCount < this.maxJumps) {
+                // İlk zıplama veya çift zıplama (Tuşa yeni basıldıysa)
+                // Basılı tutma kontrolünü Game loop içinde yapıyoruz, burası her frame çalışıyor
+                // Bu yüzden basit zıplama mantığı yerine süzülme daha iyi
+            }
+        } else {
+            this.isFlying = false;
+        }
+
+        // Ani zıplama (Tuş vuruşu)
+        if (inputs.jumpTrigger) {
+            if (this.grounded || this.jumpCount < this.maxJumps) {
+                this.vy = -jumpPwr;
+                this.jumpCount++;
+                this.grounded = false;
+                inputs.jumpTrigger = false; // Trigger'ı tüket
+            }
+        }
+        
+        this.vy += CONFIG.gravity;
+        // Hız limiti (Terminal velocity)
+        if(this.vy > 12) this.vy = 12;
+
+        this.x += this.vx; this.checkCollision(blocks, 'x');
+        this.grounded = false;
+        this.y += this.vy; this.checkCollision(blocks, 'y');
+
+        if(this.grounded) this.jumpCount = 0;
+        if(this.recoil > 0) this.recoil--;
+    }
+
+    checkCollision(blocks, axis) {
+        let left = this.x - this.width/2 + 10;
+        let right = this.x + this.width/2 - 10;
+        let top = this.y - this.height - this.legHeight; 
+        let bottom = this.y;
+
+        for (let block of blocks) {
+            if (block.alpha <= 0) continue; 
+
+            // ONE-WAY PLATFORM (Kutular ve Platformlar)
+            if (block.type === 'crate' || block.isMoving) {
+                if (axis === 'y') {
+                    if (this.vy >= 0) { // Düşerken
+                        if (right > block.x && left < block.x + block.w &&
+                            bottom >= block.y && bottom <= block.y + 25) { // Tolerans
+                            this.y = block.y;
+                            this.vy = 0;
+                            this.grounded = true;
+                            // Hareketli platformla beraber hareket et
+                            if(block.isMoving) {
+                                this.y += block.moveSpeed * block.moveDir; // Y ekseninde takip
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
+            // Katı Bloklar
+            if (right > block.x && left < block.x + block.w &&
+                bottom > block.y && top < block.y + block.h) {
+                if (axis === 'x') {
+                    if (this.vx > 0) this.x = block.x - this.width/2 + 10;
+                    else if (this.vx < 0) this.x = block.x + block.w + this.width/2 - 10;
+                    this.vx = 0;
+                } else {
+                    if (this.vy > 0) { this.y = block.y; this.vy = 0; this.grounded = true; }
+                    else if (this.vy < 0) { this.y = block.y + block.h + this.height + this.legHeight; this.vy = 0; }
+                }
+            }
+        }
+    }
+
+    shoot() { 
+        this.recoil = 8; 
+        return new Projectile(this.x + (this.facing*35), this.y - 50, this.facing*15, 0); 
+    }
+
+    draw(ctx) {
+        const hipX = this.x;
+        const hipY = this.y - this.legHeight;
+        const legOffset = Math.sin(this.walkCycle) * 15;
+        const legColor = this.upgrades.armor ? '#b8860b' : '#555'; 
+
+        // Arka Bacak
+        this.drawLeg(ctx, hipX - 5, hipY, -legOffset, legColor);
+
+        // Gövde
+        ctx.fillStyle = this.upgrades.armor ? '#ffd700' : CONFIG.colors.mechBody;
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(this.x - 15, hipY); ctx.lineTo(this.x + 15, hipY);
+        ctx.lineTo(this.x + 20, hipY - 50); ctx.lineTo(this.x - 20, hipY - 50);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Kafa
+        ctx.fillStyle = '#222'; ctx.fillRect(this.x - 12, hipY - 65, 24, 15);
+        ctx.fillStyle = '#00ffcc'; ctx.fillRect(this.x + (this.facing * 4) - 2, hipY - 60, 8, 6);
+
+        // Kılıç
+        if (this.upgrades.sword) {
+            ctx.save();
+            ctx.translate(this.x - (10*this.facing), hipY - 30);
+            ctx.rotate(-45 * this.facing * Math.PI / 180);
+            ctx.fillStyle = '#e74c3c'; ctx.fillRect(0, -20, 4, 40);
+            ctx.fillStyle = '#aaa'; ctx.fillRect(-2, 15, 8, 5);
+            ctx.restore();
+        }
+
+        // Ön Bacak
+        this.drawLeg(ctx, hipX + 5, hipY, legOffset, this.upgrades.armor ? '#daa520' : '#777');
+
+        // Silah
+        ctx.save();
+        ctx.translate(this.x, hipY - 25);
+        ctx.scale(this.facing, 1);
+        ctx.fillStyle = '#333'; ctx.fillRect(-5 - (this.recoil/2), -5, 30, 10);
+        ctx.fillStyle = '#666'; ctx.fillRect(25 - this.recoil, -3, 10, 6);
+        ctx.restore();
+
+        // Jetpack Ateşi
+        if (this.isFlying || !this.grounded) {
+            ctx.fillStyle = '#ff5500';
+            ctx.beginPath(); 
+            ctx.arc(this.x - (15*this.facing), hipY - 10, 8 + Math.random()*5, 0, Math.PI*2); 
+            ctx.fill();
+        }
+    }
+
+    drawLeg(ctx, hx, hy, off, color) {
+        const footX = hx + off;
+        const kneeX = (hx + footX)/2 - (10 * this.facing); 
+        const jumpFactor = this.grounded ? 0 : 10;
+        const kneeY = hy + 25 - jumpFactor; 
+        const footY = this.y - jumpFactor;
+        ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hx, hy); ctx.lineTo(kneeX, kneeY); ctx.lineTo(footX, footY);
+        ctx.stroke();
+    }
+}
+
+class Game {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.mech = new OldMech(200, 300);
+        this.mapBlocks = [];
+        this.collectibles = [];
+        this.projectiles = [];
+        this.particles = [];
+        this.drones = [];
+        this.gates = []; 
+        this.cameraX = 0;
+        this.inputs = { left: false, right: false, jumpPressed: false, jumpTrigger: false };
+        this.state = 'start';
+        this.lastShot = 0;
+        this.battery = 100;
+        this.money = 0;
+        this.paused = false;
+        this.lastSafeX = 200;
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.setupInput();
+        this.loop = this.loop.bind(this);
+        requestAnimationFrame(this.loop);
+    }
+
+    resize() { this.canvas.width = window.innerWidth; this.canvas.height = window.innerHeight; }
+
+    startLevel(levelIndex) {
+        this.currentQuestions = [...QUESTION_DATABASE[levelIndex]]; 
+        this.currentQuestions.sort(() => Math.random() - 0.5);
+        
+        this.mapBlocks = [];
+        this.collectibles = [];
+        this.drones = [];
+        this.gates = [];
+        this.projectiles = [];
+        this.particles = [];
+        this.mech.x = 200; this.mech.y = 300;
+        this.lastSafeX = 200;
+        this.cameraX = 0;
+        this.battery = 100;
+        this.updateUI();
+        
+        // Zemin (Genişletilmiş)
+        this.mapBlocks.push(new Box(-500, 500, 1000, 200, 'ground'));
+        
+        let currentX = 800;
+        this.currentQuestions.forEach((q, index) => {
+            this.createGate(currentX, q);
+            
+            // Ara bölgeye hareketli platform ekle
+            if(index < this.currentQuestions.length - 1) {
+                this.mapBlocks.push(new Box(currentX + 800, 400, 200, 20, 'ground', null, false, null, true));
+                // Havada dron
+                this.drones.push(new Drone(currentX + 800, 200));
+            }
+            
+            currentX += 1400; // Mesafeyi biraz kısalttık
+        });
+
+        this.goalX = currentX;
+        this.mapBlocks.push(new Box(this.goalX, 500, 1000, 200, 'ground'));
+        
+        this.state = 'playing';
+        document.getElementById('question-text').innerText = "YOLCULUK BAŞLIYOR...";
+    }
+
+    createGate(x, questionData) {
+        // Platformu genişlettim
+        this.mapBlocks.push(new Box(x - 200, 500, 1300, 200, 'ground'));
+        this.gates.push({ x: x, text: questionData.q, cat: questionData.cat });
+
+        // Bolca altın ekle
+        for(let i=0; i<5; i++) {
+            this.collectibles.push(new Collectible(x + i*120, 250 - Math.random()*50));
+        }
+
+        const options = questionData.options.map(opt => ({
+            text: opt,
+            isCorrect: opt === questionData.correct,
+            info: questionData.info
+        })).sort(() => Math.random() - 0.5);
+
+        this.mapBlocks.push(new Box(x, 400, 100, 100, 'crate', options[0].text, options[0].isCorrect, options[0].info));
+        this.mapBlocks.push(new Box(x + 150, 300, 100, 100, 'crate', options[1].text, options[1].isCorrect, options[1].info));
+        this.mapBlocks.push(new Box(x + 300, 200, 100, 100, 'crate', options[2].text, options[2].isCorrect, options[2].info));
+        this.mapBlocks.push(new Box(x + 450, 100, 100, 100, 'crate', options[3].text, options[3].isCorrect, options[3].info));
+
+        this.mapBlocks.push(new Box(x + 600, 0, 50, 500, 'ground')); 
+    }
+
+    updateUI() {
+        if(this.battery < 0) this.battery = 0;
+        if(this.battery > 100) this.battery = 100;
+        document.getElementById('battery-fill').style.width = this.battery + '%';
+        document.getElementById('money-val').innerText = this.money;
+        
+        if (this.battery <= 0 && this.state === 'playing') {
+            this.state = 'gameover';
+            this.showEndScreen("ENERJİ TÜKENDİ", "Yanlış cevaplar bataryayı bitirdi.");
+        }
+    }
+
+    showEndScreen(title, msg) {
+        document.querySelector('.modal-start h1').innerText = title;
+        document.querySelector('.modal-start p').innerText = msg;
+        document.querySelector('.level-grid').style.display = 'grid';
+        document.getElementById('start-btn').innerText = "TEKRAR DENE";
+        document.getElementById('overlay').classList.remove('hidden');
+    }
+
+    buyItem(item, cost) {
+        if(this.money >= cost && !this.mech.upgrades[item]) {
+            if(item === 'repair') {
+                this.battery = 100;
+                this.money -= cost;
+            } else {
+                this.money -= cost;
+                this.mech.upgrades[item] = true;
+            }
+            this.updateUI();
+            updateShopUI();
+        }
+    }
+
+    fire() {
+        if(this.paused) return;
+        const now = Date.now();
+        if(now - this.lastShot > 300) {
+            this.projectiles.push(this.mech.shoot());
+            this.lastShot = now;
+        }
+    }
+
+    clearGate(gateX) {
+        let cleared = false;
+        this.mapBlocks.forEach(b => {
+            if (Math.abs(b.x - gateX) < 800 && b.alpha === 1) { 
+                if (b.type === 'crate' || (b.type === 'ground' && b.y < 450)) { 
+                    b.alpha = 0; 
+                    for(let k=0; k<5; k++) this.particles.push(new Particle(b.x + b.w/2, b.y + b.h/2, '#00ffcc'));
+                    cleared = true;
+                }
+            }
+        });
+        if(cleared) this.lastSafeX = gateX + 800; 
+        return cleared;
+    }
+
+    pauseGame() { this.paused = true; }
+    resumeGame() { this.paused = false; }
+
+    showInfoPopup(info) {
+        this.pauseGame();
+        document.getElementById('info-text').innerText = info;
+        document.getElementById('info-modal').style.display = 'block';
+    }
+
+    update() {
+        if(this.state !== 'playing' || this.paused) return;
+
+        // Platformları güncelle
+        this.mapBlocks.forEach(b => b.update());
+        this.drones.forEach(d => d.update());
+
+        this.mech.update(this.inputs, this.mapBlocks);
+        
+        // RESPAWN
+        if(this.mech.y > 2000) {
+            this.mech.x = this.lastSafeX;
+            this.mech.y = 0;
+            this.mech.vy = 0;
+            this.battery -= 5;
+            this.updateUI();
+        }
+
+        let targetX = this.mech.x - this.canvas.width/3;
+        this.cameraX += (targetX - this.cameraX) * 0.1;
+
+        const activeGate = this.gates.find(g => g.x > this.mech.x - 100 && g.x < this.mech.x + 1000);
+        if (activeGate) { 
+            document.getElementById('question-category').innerText = activeGate.cat || "SORU";
+            document.getElementById('question-text').innerText = activeGate.text; 
+        } else { 
+            document.getElementById('question-category').innerText = "DURUM";
+            document.getElementById('question-text').innerText = "GÜVENLİ BÖLGE"; 
+        }
+
+        // Toplanabilirler
+        this.collectibles.forEach(c => {
+            if(c.active) {
+                c.update();
+                const dx = this.mech.x - c.x;
+                const dy = (this.mech.y - 40) - c.y; 
+                if(Math.sqrt(dx*dx + dy*dy) < 50) {
+                    c.active = false;
+                    this.money += 20; // Altın miktarı arttı
+                    this.updateUI();
+                    this.particles.push(new Particle(c.x, c.y, '#ffd700', "+20"));
+                }
+            }
+        });
+
+        // Mermiler ve Çarpışma
+        let gateToClearX = null;
+        let infoToShow = null;
+
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+            let p = this.projectiles[i];
+            p.update();
+            let hit = false;
+            
+            // Dronları vurma
+            this.drones.forEach(d => {
+                if(d.active && Math.abs(p.x - d.x) < 30 && Math.abs(p.y - d.y) < 30) {
+                    d.active = false;
+                    hit = true;
+                    this.money += 30;
+                    this.updateUI();
+                    this.particles.push(new Particle(d.x, d.y, '#ff3333', "+30"));
+                    for(let k=0; k<5; k++) this.particles.push(new Particle(d.x, d.y, '#555'));
+                }
+            });
+
+            for (let block of this.mapBlocks) {
+                if (block.alpha <= 0) continue;
+
+                if (p.x > block.x && p.x < block.x + block.w &&
+                    p.y > block.y && p.y < block.y + block.h) {
+                    
+                    hit = true;
+                    if (block.type === 'crate') {
+                        if (block.isCorrect) {
+                            this.particles.push(new Particle(block.x, block.y, '#00ff00', "DOĞRU!"));
+                            gateToClearX = block.x;
+                            this.battery += 15;
+                            this.money += 100; // Soru ödülü
+                            infoToShow = block.info;
+                        } else {
+                            this.particles.push(new Particle(block.x, block.y, '#ff0000', "YANLIŞ!"));
+                            block.hitAnim = 1.0;
+                            let dmg = this.mech.upgrades.armor ? 5 : 15;
+                            this.battery -= dmg;
+                        }
+                        this.updateUI();
+                    } else {
+                        for(let k=0; k<3; k++) this.particles.push(new Particle(p.x, p.y, '#fff'));
+                    }
+                    break;
+                }
+            }
+            if (hit || p.life <= 0) this.projectiles.splice(i, 1);
+        }
+
+        if (gateToClearX !== null) {
+            const gate = this.gates.reduce((prev, curr) => Math.abs(curr.x - gateToClearX) < Math.abs(prev.x - gateToClearX) ? curr : prev);
+            this.clearGate(gate.x);
+            if (infoToShow) setTimeout(() => this.showInfoPopup(infoToShow), 500);
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            this.particles[i].update();
+            if (this.particles[i].life <= 0) this.particles.splice(i, 1);
+        }
+
+        if (this.mech.x > this.goalX) {
+            this.state = 'won';
+            this.showEndScreen("HARİKA İŞ!", `Bölüm Tamamlandı.\nToplam Altın: ${this.money}`);
+        }
+    }
+
+    draw() {
+        this.ctx.fillStyle = CONFIG.colors.sky;
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        
+        this.ctx.fillStyle = '#fff';
+        for(let i=0; i<30; i++) this.ctx.fillRect((i*137)%this.canvas.width, (i*59)%this.canvas.height, 2, 2);
+
+        this.ctx.save();
+        this.ctx.translate(-this.cameraX, 0);
+
+        this.mapBlocks.forEach(b => b.draw(this.ctx));
+        this.drones.forEach(d => d.draw(this.ctx));
+        this.collectibles.forEach(c => c.draw(this.ctx));
+        this.projectiles.forEach(p => p.draw(this.ctx));
+        this.particles.forEach(p => p.draw(this.ctx));
+        this.mech.draw(this.ctx);
+
+        if (this.goalX) {
+            this.ctx.fillStyle = '#00ffcc';
+            this.ctx.fillRect(this.goalX, 300, 10, 200);
+            this.ctx.font = "20px Arial";
+            this.ctx.fillText("BİTİŞ", this.goalX, 280);
+        }
+
+        this.ctx.restore();
+    }
+
+    loop() {
+        this.update();
+        this.draw();
+        requestAnimationFrame(this.loop);
+    }
+
+    setupInput() {
+        const setInput = (k, v) => this.inputs[k] = v;
+        const triggerJump = () => { this.inputs.jumpTrigger = true; this.inputs.jumpPressed = true; };
+
+        window.addEventListener('keydown', e => {
+            if(e.code==='ArrowRight') setInput('right', true);
+            if(e.code==='ArrowLeft') setInput('left', true);
+            if(e.code==='ArrowUp') triggerJump();
+            if(e.code==='Space') this.fire();
+        });
+        window.addEventListener('keyup', e => {
+            if(e.code==='ArrowRight') setInput('right', false);
+            if(e.code==='ArrowLeft') setInput('left', false);
+            if(e.code==='ArrowUp') this.inputs.jumpPressed = false;
+        });
+
+        const bind = (id, k) => {
+            const el = document.getElementById(id);
+            const start = (e) => { 
+                e.preventDefault(); 
+                if(k==='fire') this.fire();
+                else if(k==='jump') triggerJump();
+                else setInput(k, true); 
+                el.classList.add('active'); 
+            };
+            const end = (e) => { 
+                e.preventDefault(); 
+                if(k!=='fire') setInput(k, false); 
+                if(k==='jump') this.inputs.jumpPressed = false;
+                el.classList.remove('active'); 
+            };
+            el.addEventListener('mousedown', start); el.addEventListener('mouseup', end);
+            el.addEventListener('touchstart', start); el.addEventListener('touchend', end);
+        };
+        bind('btn-left', 'left');
+        bind('btn-right', 'right');
+        bind('btn-jump', 'jump');
+        bind('btn-fire', 'fire');
+    }
+}
+</script>
+</body>
+</html>
+
+
